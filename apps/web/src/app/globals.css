@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
+  --muted: 210 24% 93%;
+  --muted-foreground: 215 16% 42%;
+  --border: 214 24% 86%;
+  --primary: 173 72% 28%;
+  --primary-foreground: 0 0% 100%;
+  --danger: 0 72% 45%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}

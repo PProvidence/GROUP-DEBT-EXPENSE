@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.next/
+coverage/
+.env
+.env.local
+.env.*.local
+npm-debug.log*
+Dockerfile.local
+postgres-data/
+playwright-report/
+test-results/

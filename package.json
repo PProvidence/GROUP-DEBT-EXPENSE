@@ -1,0 +1,28 @@
+{
+  "name": "group-debt-expense",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Production-grade group expense and debt settlement system.",
+  "workspaces": [
+    "apps/api",
+    "apps/web",
+    "packages/domain"
+  ],
+  "scripts": {
+    "build": "npm run build -w @group-expense/domain && npm run build -w @group-expense/api && npm run build -w @group-expense/web",
+    "dev": "npm run dev -w @group-expense/api",
+    "dev:api": "npm run dev -w @group-expense/api",
+    "dev:web": "npm run dev -w @group-expense/web",
+    "lint": "npm run lint -w @group-expense/domain && npm run lint -w @group-expense/api && npm run lint -w @group-expense/web",
+    "test": "npm run test -w @group-expense/domain && npm run test -w @group-expense/api",
+    "test:unit": "npm run test -w @group-expense/domain && npm run test:unit -w @group-expense/api",
+    "test:e2e": "npm run test:e2e -w @group-expense/api",
+    "prisma:generate": "npm run prisma:generate -w @group-expense/api",
+    "prisma:migrate:deploy": "npm run prisma:migrate:deploy -w @group-expense/api",
+    "seed": "npm run seed -w @group-expense/api"
+  },
+  "engines": {
+    "node": ">=20.11.0",
+    "npm": ">=10.0.0"
+  }
+}

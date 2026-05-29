@@ -1,0 +1,41 @@
+GROUP EXPENSE & DEBT SETTLEMENT SYSTEM - PROJECT UPDATE
+Date: May 15, 2026
+
+Project Status
+The project has progressed from an empty workspace into a production-grade monorepo foundation for a Splitwise-style group expense and debt settlement system. The core architecture, backend API, financial domain engine, frontend workflows, database schema, Docker setup, tests, CI configuration, seed data, and professional README have been implemented. The current system is structurally complete for the required MVP and has passed TypeScript checks, unit tests, Prisma Client generation, and a production build.
+
+What Has Been Implemented
+The repository is organized as a clean monorepo with three main parts: a shared domain package, a NestJS backend, and a Next.js frontend. The shared domain package contains the most important financial logic: decimal-safe money parsing, split validation, net balance calculation, and greedy debt simplification. This keeps the financial algorithm independent from HTTP and database concerns, making it easier to test and reuse.
+
+The backend has been implemented with NestJS, Prisma, PostgreSQL, JWT authentication, bcrypt password hashing, HMAC-protected refresh token storage, validation DTOs, route guards, and group-level authorization. It supports user registration and login, group creation, member invitation, group membership management, expense creation, expense replacement/voiding, balance calculation, simplified settlement suggestions, partial settlement recording, and settlement history. Financial writes are protected with database transactions, serializable isolation, and row-level group locking so concurrent expense or settlement updates for the same group cannot corrupt balances.
+
+The database schema is normalized and includes users, groups, group_members, expenses, expense_splits, settlements, optional balance_caches, and refresh_tokens. Expenses and settlements preserve historical financial records; expenses are voided or replaced rather than destructively mutated. Amounts are stored as PostgreSQL DECIMAL values and converted to integer minor units for calculation, avoiding floating point errors.
+
+The frontend has been implemented with Next.js App Router, React, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, and Zod. It includes login/register screens, a dashboard with group listing, a group detail page, member invitation, an add-expense form, balances view, simplified settlement view, settlement recording, and settlement history. The UI is intentionally practical and workflow-focused rather than decorative.
+
+Verification Completed
+The following checks have passed:
+- Prisma Client generation
+- Full TypeScript checks across domain, API, and web
+- Unit tests for money parsing, split validation, debt calculation, debt simplification, and API health
+- Production build for the domain package, NestJS API, and Next.js frontend
+
+A production build issue was found and fixed: Next.js 14 did not accept next.config.ts, so it was replaced with next.config.js. After that correction, the full production build completed successfully.
+
+Current Local Runtime Status
+Docker Desktop was started successfully, but pulling the postgres:16-alpine image failed twice because of Docker/network TLS download errors. This appears to be an environment or network issue, not an application issue. A native PostgreSQL service named postgresql-x64-18 is already running on the machine, so the next practical step is to connect the app to that local Postgres instance, run migrations, seed the database, and start the API and frontend locally.
+
+What Is Still Pending
+The remaining work is mainly runtime validation and final hardening:
+- Connect to the running local PostgreSQL service or complete the Docker Postgres pull.
+- Run database migrations against a live Postgres instance.
+- Seed the database and verify sample login.
+- Start the API on localhost:3001.
+- Start the frontend on localhost:3000.
+- Run API integration tests against the database.
+- Run Playwright end-to-end tests through the browser.
+- Review and address npm audit findings reported during dependency installation.
+- Optional advanced features remain open: WebSockets for real-time updates, audit log tables, CSV/PDF exports, notifications, multi-currency conversion, and background jobs.
+
+Engineering Assessment
+The implementation so far is a strong, interview-ready foundation. The important correctness decisions are already in place: no floating point money math, ledger-derived balances, strict split validation, overpayment prevention, membership and role checks, transaction-protected financial writes, and a deterministic debt simplification algorithm. The system is not yet fully runtime-validated against a live database in this environment, but the architecture and source implementation are in good shape for the next testing step.

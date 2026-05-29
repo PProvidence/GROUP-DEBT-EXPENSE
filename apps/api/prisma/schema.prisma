@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GroupRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  REMOVED
+}
+
+enum SplitType {
+  EQUAL
+  CUSTOM
+  PERCENTAGE
+}
+
+enum ExpenseStatus {
+  ACTIVE
+  VOIDED
+}
+
+enum SettlementStatus {
+  COMPLETED
+  VOIDED
+}
+
+model User {
+  id                  String         @id @default(cuid())
+  email               String         @unique
+  passwordHash        String         @map("password_hash")
+  name                String
+  avatarUrl           String?        @map("avatar_url")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+  deletedAt           DateTime?      @map("deleted_at")
+  createdGroups       Group[]        @relation("GroupCreator")
+  memberships         GroupMember[]
+  paidExpenses        Expense[]      @relation("ExpensePayer")
+  createdExpenses     Expense[]      @relation("ExpenseCreator")
+  expenseSplits       ExpenseSplit[]
+  settlementsPaid     Settlement[]   @relation("SettlementPayer")
+  settlementsReceived Settlement[]   @relation("SettlementReceiver")
+  createdSettlements  Settlement[]   @relation("SettlementCreator")
+  balanceCaches       BalanceCache[]
+  refreshTokens       RefreshToken[]
+
+  @@map("users")
+}
+
+model Group {
+  id             String         @id @default(cuid())
+  name           String
+  currency       String         @default("NGN")
+  metadata       Json?
+  createdById    String         @map("created_by_id")
+  balanceVersion Int            @default(0) @map("balance_version")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  deletedAt      DateTime?      @map("deleted_at")
+  createdBy      User           @relation("GroupCreator", fields: [createdById], references: [id])
+  members        GroupMember[]
+  expenses       Expense[]
+  settlements    Settlement[]
+  balanceCaches  BalanceCache[]
+
+  @@index([createdById])
+  @@index([deletedAt])
+  @@map("groups")
+}
+
+model GroupMember {
+  id           String           @id @default(cuid())
+  groupId      String           @map("group_id")
+  userId       String?          @map("user_id")
+  invitedEmail String?          @map("invited_email")
+  role         GroupRole        @default(MEMBER)
+  status       MembershipStatus @default(ACTIVE)
+  joinedAt     DateTime?        @map("joined_at")
+  removedAt    DateTime?        @map("removed_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  group        Group            @relation(fields: [groupId], references: [id])
+  user         User?            @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+  @@unique([groupId, invitedEmail])
+  @@index([userId, status])
+  @@index([groupId, status])
+  @@map("group_members")
+}
+
+model Expense {
+  id          String         @id @default(cuid())
+  groupId     String         @map("group_id")
+  payerId     String         @map("payer_id")
+  createdById String         @map("created_by_id")
+  title       String
+  description String?
+  amount      Decimal        @db.Decimal(18, 2)
+  currency    String
+  splitType   SplitType      @map("split_type")
+  status      ExpenseStatus  @default(ACTIVE)
+  metadata    Json?
+  occurredAt  DateTime       @default(now()) @map("occurred_at")
+  version     Int            @default(1)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  group       Group          @relation(fields: [groupId], references: [id])
+  payer       User           @relation("ExpensePayer", fields: [payerId], references: [id])
+  createdBy   User           @relation("ExpenseCreator", fields: [createdById], references: [id])
+  splits      ExpenseSplit[]
+
+  @@index([groupId, status, occurredAt])
+  @@index([payerId])
+  @@map("expenses")
+}
+
+model ExpenseSplit {
+  id                    String  @id @default(cuid())
+  expenseId             String  @map("expense_id")
+  userId                String  @map("user_id")
+  amount                Decimal @db.Decimal(18, 2)
+  percentageBasisPoints Int?    @map("percentage_basis_points")
+  expense               Expense @relation(fields: [expenseId], references: [id])
+  user                  User    @relation(fields: [userId], references: [id])
+
+  @@unique([expenseId, userId])
+  @@index([userId])
+  @@map("expense_splits")
+}
+
+model Settlement {
+  id          String           @id @default(cuid())
+  groupId     String           @map("group_id")
+  payerId     String           @map("payer_id")
+  receiverId  String           @map("receiver_id")
+  createdById String           @map("created_by_id")
+  amount      Decimal          @db.Decimal(18, 2)
+  currency    String
+  status      SettlementStatus @default(COMPLETED)
+  note        String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  group       Group            @relation(fields: [groupId], references: [id])
+  payer       User             @relation("SettlementPayer", fields: [payerId], references: [id])
+  receiver    User             @relation("SettlementReceiver", fields: [receiverId], references: [id])
+  createdBy   User             @relation("SettlementCreator", fields: [createdById], references: [id])
+
+  @@index([groupId, status, createdAt])
+  @@index([payerId])
+  @@index([receiverId])
+  @@map("settlements")
+}
+
+model BalanceCache {
+  id        String   @id @default(cuid())
+  groupId   String   @map("group_id")
+  userId    String   @map("user_id")
+  amount    Decimal  @db.Decimal(18, 2)
+  version   Int
+  updatedAt DateTime @updatedAt @map("updated_at")
+  group     Group    @relation(fields: [groupId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([groupId, userId])
+  @@index([groupId, version])
+  @@map("balance_caches")
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, revokedAt, expiresAt])
+  @@map("refresh_tokens")
+}

@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: group-debt-expense-postgres-isolated
+    environment:
+      POSTGRES_USER: group_expense
+      POSTGRES_PASSWORD: group_expense_password
+      POSTGRES_DB: group_expense
+    ports:
+      - "55432:5432"
+    volumes:
+      - group-debt-expense-postgres-data-isolated:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: group-debt-expense-api-isolated
+    depends_on:
+      - postgres
+    environment:
+      NODE_ENV: production
+      API_PORT: 3001
+      DATABASE_URL: postgresql://group_expense:group_expense_password@postgres:5432/group_expense?schema=public
+      JWT_ACCESS_SECRET: local-access-secret-change-me
+      JWT_REFRESH_SECRET: local-refresh-secret-change-me
+      JWT_ACCESS_TTL: 15m
+      JWT_REFRESH_TTL_DAYS: 30
+      CORS_ORIGIN: http://localhost:3300
+    ports:
+      - "3301:3001"
+    command: sh -c "npm run prisma:migrate:deploy -w @group-expense/api && npm run start:prod -w @group-expense/api"
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: group-debt-expense-web-isolated
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3301/api/v1
+    ports:
+      - "3300:3000"
+
+volumes:
+  group-debt-expense-postgres-data-isolated:
