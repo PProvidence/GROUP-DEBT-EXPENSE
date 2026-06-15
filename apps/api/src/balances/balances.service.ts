@@ -40,13 +40,11 @@ export class BalancesService {
 
   private async hydrateBalances(groupId: string, ledger: LoadedLedger) {
     const userIds = ledger.balances.map((balance) => balance.userId);
-    const [users, memberships] = await Promise.all([
-      this.getUserProfiles(userIds),
-      this.prisma.groupMember.findMany({
-        where: { groupId, userId: { in: userIds } },
-        select: { userId: true, role: true, status: true }
-      })
-    ]);
+    const users = await this.getUserProfiles(userIds);
+    const memberships = await this.prisma.groupMember.findMany({
+      where: { groupId, userId: { in: userIds } },
+      select: { userId: true, role: true, status: true }
+    });
     const membershipByUserId = new Map(memberships.map((membership) => [membership.userId, membership]));
     const totalCreditMinor = ledger.balances
       .filter((balance) => balance.amountMinor > 0n)

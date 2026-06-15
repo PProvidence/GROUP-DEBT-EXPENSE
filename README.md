@@ -319,7 +319,7 @@ Open:
 Seed login:
 
 ```text
-ada@example.com
+providentialprov1@gmail.com
 Password123!
 ```
 

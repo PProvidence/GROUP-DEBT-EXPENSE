@@ -1,7 +1,8 @@
-FROM node:20-alpine AS build
+FROM node:20-slim AS build
 WORKDIR /app
 
-RUN apk add --no-cache openssl
+# Use apt-get for Debian instead of apk
+RUN apt-get update -y && apt-get install -y openssl
 
 COPY package.json package.json
 COPY tsconfig.base.json tsconfig.base.json
@@ -15,9 +16,12 @@ RUN npm run build -w @group-expense/domain
 RUN npm run prisma:generate -w @group-expense/api
 RUN npm run build -w @group-expense/api
 
-FROM node:20-alpine AS runner
+FROM node:20-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+
+# Install openssl for runtime
+RUN apt-get update -y && apt-get install -y openssl
 
 COPY --from=build /app /app
 EXPOSE 3001

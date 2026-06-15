@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:20-slim AS build
 WORKDIR /app
 
 COPY package.json package.json
@@ -12,10 +12,10 @@ COPY apps/web apps/web
 RUN npm run build -w @group-expense/domain
 RUN npm run build -w @group-expense/web
 
-FROM node:20-alpine AS runner
+FROM node:20-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
 COPY --from=build /app /app
 EXPOSE 3000
-CMD ["npm", "run", "start", "-w", "@group-expense/web"]
+CMD ["node", "apps/web/.next/standalone/apps/web/server.js"]

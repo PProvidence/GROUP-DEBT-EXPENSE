@@ -20,16 +20,14 @@ export class SettlementsService {
   async list(actorId: string, groupId: string, pagination: PaginationDto) {
     await this.access.assertActiveMember(groupId, actorId);
     const skip = (pagination.page - 1) * pagination.pageSize;
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.settlement.findMany({
-        where: { groupId, status: SettlementStatus.COMPLETED },
-        include: settlementInclude,
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: pagination.pageSize
-      }),
-      this.prisma.settlement.count({ where: { groupId, status: SettlementStatus.COMPLETED } })
-    ]);
+    const items = await this.prisma.settlement.findMany({
+      where: { groupId, status: SettlementStatus.COMPLETED },
+      include: settlementInclude,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: pagination.pageSize
+    });
+    const total = await this.prisma.settlement.count({ where: { groupId, status: SettlementStatus.COMPLETED } });
 
     return {
       items: items.map(serializeSettlement),

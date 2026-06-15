@@ -14,21 +14,29 @@ import { Card, CardBody, CardHeader } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 
-const authSchema = z.object({
-  name: z.string().min(2).max(120).optional(),
+const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8).max(128)
 });
 
-type AuthFormValues = z.infer<typeof authSchema>;
+const registerSchema = loginSchema.extend({
+  name: z.string().trim().min(2).max(120)
+});
+
+type AuthFormValues = {
+  name?: string;
+  email: string;
+  password: string;
+};
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const router = useRouter();
   const auth = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const schema = mode === 'register' ? registerSchema : loginSchema;
   const form = useForm<AuthFormValues>({
-    resolver: zodResolver(authSchema),
-    defaultValues: { name: '', email: '', password: '' }
+    resolver: zodResolver(schema),
+    defaultValues: mode === 'register' ? { name: '', email: '', password: '' } : { email: '', password: '' }
   });
 
   async function onSubmit(values: AuthFormValues) {

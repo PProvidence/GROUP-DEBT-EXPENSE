@@ -26,18 +26,14 @@ export class ExpensesService {
     await this.access.assertActiveMember(groupId, actorId);
     const skip = (pagination.page - 1) * pagination.pageSize;
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.expense.findMany({
-        where: { groupId, status: ExpenseStatus.ACTIVE },
-        include: expenseInclude,
-        orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
-        skip,
-        take: pagination.pageSize
-      }),
-      this.prisma.expense.count({
-        where: { groupId, status: ExpenseStatus.ACTIVE }
-      })
-    ]);
+    const items = await this.prisma.expense.findMany({
+      where: { groupId },
+      include: expenseInclude,
+      orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
+      skip,
+      take: pagination.pageSize
+    });
+    const total = await this.prisma.expense.count({ where: { groupId } });
 
     return {
       items: items.map(serializeExpense),

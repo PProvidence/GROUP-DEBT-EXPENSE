@@ -53,6 +53,7 @@ export interface Expense {
   amount: string;
   currency: string;
   splitType: 'EQUAL' | 'CUSTOM' | 'PERCENTAGE';
+  status: 'ACTIVE' | 'VOIDED';
   occurredAt: string;
   payer: UserSummary;
   splits: Array<{

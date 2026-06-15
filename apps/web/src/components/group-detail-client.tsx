@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ReceiptText, Scale, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { RequireAuth, useAuth } from '../lib/auth';
+import { cn } from '../lib/utils';
 import {
   BalanceResponse,
   Expense,
@@ -127,33 +128,42 @@ function GroupDetailContent({ groupId }: { groupId: string }) {
                 </CardHeader>
                 <CardBody className="space-y-3">
                   {expensesQuery.data?.items.length === 0 && <p className="text-sm text-muted-foreground">No expenses yet.</p>}
-                  {expensesQuery.data?.items.map((expense) => (
-                    <div key={expense.id} className="rounded-md border border-border p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <h3 className="font-medium">{expense.title}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            Paid by {expense.payer.name} · {expense.splitType.toLowerCase()} split
-                          </p>
+                  {expensesQuery.data?.items.map((expense) => {
+                    const isVoided = expense.status === 'VOIDED';
+
+                    return (
+                      <div key={expense.id} className={cn('rounded-md border border-border p-4', isVoided && 'bg-muted/40')}>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className={cn('font-medium', isVoided && 'text-muted-foreground line-through')}>{expense.title}</h3>
+                              {isVoided && <Badge>Removed</Badge>}
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              Paid by {expense.payer.name} · {expense.splitType.toLowerCase()} split
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className={cn('font-semibold', isVoided && 'text-muted-foreground line-through')}>
+                              {expense.currency} {expense.amount}
+                            </p>
+                            {!isVoided && (
+                              <Button variant="ghost" className="mt-1 h-8 px-2 text-xs" onClick={() => voidExpense.mutate(expense.id)}>
+                                Remove
+                              </Button>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <p className="font-semibold">
-                            {expense.currency} {expense.amount}
-                          </p>
-                          <Button variant="ghost" className="mt-1 h-8 px-2 text-xs" onClick={() => voidExpense.mutate(expense.id)}>
-                            Void
-                          </Button>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {expense.splits.map((split) => (
+                            <Badge key={split.userId}>
+                              {split.user.name}: {expense.currency} {split.amount}
+                            </Badge>
+                          ))}
                         </div>
                       </div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {expense.splits.map((split) => (
-                          <Badge key={split.userId}>
-                            {split.user.name}: {expense.currency} {split.amount}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </CardBody>
               </Card>
             </div>
